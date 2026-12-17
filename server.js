@@ -11,9 +11,14 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 const app = express();
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
+app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));

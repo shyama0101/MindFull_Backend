@@ -74,15 +74,16 @@ Reference template in [.env.example](.env.example):
 | `MONGO_URI` | Required by `config/db.js` | MongoDB connection string (throws if missing) |
 | `JWT_SECRET` | **Required at startup** | Secret key for signing/verifying JWTs (`server.js` exits with code `1` if unset) |
 | `JWT_EXPIRES_IN` | `"7d"` (fallback in `authController.js`) | Token expiration passed to `jwt.sign` |
-| `CLIENT_ORIGIN` | `true` (reflects request origin if unset) | Allowed origin passed to `cors({ origin })` |
+| `CLIENT_ORIGIN` | `true` (reflects request origin if unset) | Comma-separated list of allowed CORS origins (trailing slashes trimmed) |
 
 ### Application Boot Sequence (`server.js`)
 
 1. Loads environment variables via `require("dotenv").config()`.
 2. Validates `process.env.JWT_SECRET`; logs an error and calls `process.exit(1)` if missing.
-3. Initializes Express with global middleware:
+3. Parses `process.env.CLIENT_ORIGIN` into an array of trimmed origins (stripping trailing slashes).
+4. Initializes Express with global middleware:
    - `helmet()`
-   - `cors({ origin: process.env.CLIENT_ORIGIN || true })`
+   - `cors({ origin: allowedOrigins.length ? allowedOrigins : true })`
    - `express.json({ limit: "100kb" })`
 4. Registers routes:
    - `GET /api/health` -> returns `{ status: "ok" }`
